@@ -44,7 +44,7 @@ jobs:
           [[ "$RELEASE_ID" =~ ^[0-9]+$ && "$ASSET_ID" =~ ^[0-9]+$ ]]
           [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{64}$ ]]
           gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" |
-            jq -e --argjson id "$ASSET_ID"               '.draft and .tag_name == "paper-cpu-v1" and
+            jq -e --argjson id "$ASSET_ID" --arg revision "$GITHUB_SHA" '.draft and .target_commitish == $revision and
                any(.assets[]; .id == $id and .name == "eitray-paper-cpu-runtime.tar.gz")'
           gh api "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID"             -H 'Accept: application/octet-stream' > "$RUNNER_TEMP/runtime.tar.gz"
           printf '%s  %s\n' "$EXPECTED_SHA" "$RUNNER_TEMP/runtime.tar.gz" | sha256sum -c -
@@ -71,5 +71,8 @@ jobs:
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" |
-            jq -e '.draft and .tag_name == "paper-cpu-v1"'
-          gh release upload paper-cpu-v1 "$ARCHIVE" SHA256SUMS.txt reviewer-test.log             image-identity.txt --repo "$GITHUB_REPOSITORY"
+            jq -e --arg revision "$GITHUB_SHA" '.draft and .target_commitish == $revision'
+          for asset in "$ARCHIVE" SHA256SUMS.txt reviewer-test.log image-identity.txt; do
+            curl --fail-with-body --silent --show-error               -H "Authorization: Bearer $GH_TOKEN"               -H "Content-Type: application/octet-stream"               --data-binary "@$asset"               "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=$asset" |
+              jq -e '.state == "uploaded"'
+          done
