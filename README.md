@@ -80,7 +80,7 @@ Use CubicRoom to verify the installation and solver output. To reproduce a repor
 | Case09 · Car exterior | 50,000,000 | 100,000,000 |
 | Case08 · Aircraft apron | 50,000,000 | 100,000,000 |
 
-The formal runs used MPI process counts of 128, 64, 32, 16, and 8. Match the recorded geometry and control files, solver version for each method, MPI process count and core binding, CPU and memory configuration, and the timing definition. For the pure RT measurements, the reported total is tree build time plus complete rank-max RT, with GB disabled. The CubicRoom test runs RT and GB.
+The formal runs used MPI process counts of 128, 64, 32, 16, and 8. Match the recorded geometry and control files, solver version for each method, MPI process count and core binding, CPU and memory configuration, and the timing definition. The build-plus-RT metric is the sum of tree construction time and complete rank-max ray tracing time.
 
 The public release contains the CubicRoom inputs. For a paper-scale reproduction package, provide the corresponding model and control files separately from the image, along with checksums, the exact command, hardware requirements, and reference timings.
 
