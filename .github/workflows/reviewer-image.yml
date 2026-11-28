@@ -1,0 +1,75 @@
+name: Build and test reviewer Docker image
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: Draft paper-cpu-v1 release ID
+        required: true
+        type: string
+      runtime_asset_id:
+        description: Draft runtime archive asset ID
+        required: true
+        type: string
+      runtime_sha256:
+        description: SHA-256 of the runtime archive
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reviewer-image-paper-cpu-v1
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      IMAGE: eitray-svo-bvh:paper-cpu-v1
+      ARCHIVE: eitray-svo-bvh-paper-cpu-v1-linux-amd64.tar.gz
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify draft and download the frozen runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ inputs.release_id }}
+          ASSET_ID: ${{ inputs.runtime_asset_id }}
+          EXPECTED_SHA: ${{ inputs.runtime_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_ID" =~ ^[0-9]+$ && "$ASSET_ID" =~ ^[0-9]+$ ]]
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{64}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" |
+            jq -e --argjson id "$ASSET_ID"               '.draft and .tag_name == "paper-cpu-v1" and
+               any(.assets[]; .id == $id and .name == "eitray-paper-cpu-runtime.tar.gz")'
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID"             -H 'Accept: application/octet-stream' > "$RUNNER_TEMP/runtime.tar.gz"
+          printf '%s  %s\n' "$EXPECTED_SHA" "$RUNNER_TEMP/runtime.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/runtime.tar.gz"
+      - name: Build the Linux x86-64 image
+        run: docker build --platform linux/amd64 --tag "$IMAGE" .
+      - name: Export, reload and run the offline reviewer test
+        run: |
+          set -euo pipefail
+          docker save "$IMAGE" | gzip -n > "$ARCHIVE"
+          sha256sum "$ARCHIVE" > SHA256SUMS.txt
+          docker image rm "$IMAGE"
+          sha256sum -c SHA256SUMS.txt
+          docker load -i "$ARCHIVE"
+          docker run --rm --network none "$IMAGE" version
+          docker run --rm --network none "$IMAGE" test | tee reviewer-test.log
+          grep -q '^PASS: CubicRoom, tree7' reviewer-test.log
+          docker image inspect --format '{{.Id}} {{.Os}}/{{.Architecture}}' "$IMAGE" |
+            tee image-identity.txt
+      - name: Attach the tested image and log to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ inputs.release_id }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" |
+            jq -e '.draft and .tag_name == "paper-cpu-v1"'
+          gh release upload paper-cpu-v1 "$ARCHIVE" SHA256SUMS.txt reviewer-test.log             image-identity.txt --repo "$GITHUB_REPOSITORY"
