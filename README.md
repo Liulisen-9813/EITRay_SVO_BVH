@@ -2,7 +2,11 @@
 
 <a href="README.md"><kbd>English</kbd></a> · <a href="README.zh-CN.md"><kbd>简体中文</kbd></a>
 
-Precompiled EITRay SVO-BVH solver for Linux x86-64. The CubicRoom test uses two MPI processes and requires two CPU cores. Use Docker Engine or Docker Desktop in Linux-container mode.
+This repository provides a precompiled Linux x86-64 CPU executable for the EITRay SVO-BVH method described in the paper. The solver source is proprietary. The [Docker release](https://github.com/Liulisen-9813/EITRay_SVO_BVH/releases/tag/paper-cpu-v1) includes the executable, its runtime dependencies, and the CubicRoom example.
+
+EITRay uses Gaussian beam tracing to compute acoustic fields. It traces how sound propagates and reflects through a scene and uses a sparse voxel octree with bounding volume hierarchies (SVO-BVH) to accelerate ray–geometry intersection queries. The `Control` directory contains the run configuration, source settings, atmospheric properties, STL geometry, ray sampling settings, and receiver locations. The CubicRoom example produces a VTK sound pressure level field and frequency response data at the receivers. [Input and output instructions](#4-run-a-separate-case).
+
+Use Docker Engine or Docker Desktop in Linux-container mode. The CubicRoom test requires two CPU cores.
 
 ## 1. Download and load the Docker image
 

@@ -2,7 +2,11 @@
 
 <a href="README.md"><kbd>English</kbd></a> · <a href="README.zh-CN.md"><kbd>简体中文</kbd></a>
 
-适用于 Linux x86-64 的 EITRay SVO-BVH 预编译程序。CubicRoom 自检使用两个 MPI 进程，需要两个 CPU 核心。请使用 Docker Engine，或将 Docker Desktop 切换到 Linux 容器模式。
+本仓库提供论文中 EITRay SVO-BVH 方法的 Linux x86-64 CPU 预编译程序。求解器源码为专有软件。[Docker 发布包](https://github.com/Liulisen-9813/EITRay_SVO_BVH/releases/tag/paper-cpu-v1)包含可执行程序、运行依赖和 CubicRoom 方盒房间算例。
+
+EITRay 使用高斯波束追踪计算声场，模拟声波在场景中的传播与反射，并用稀疏体素八叉树与层次包围体（SVO-BVH）加速射线与几何体的求交。`Control` 目录包含运行配置、声源设置、大气参数、STL 几何、射线采样参数和接收点。CubicRoom 算例输出 VTK 声压级场和接收点频响数据。[输入与运行说明](#4-运行独立算例)。
+
+请使用 Docker Engine，或将 Docker Desktop 切换到 Linux 容器模式。CubicRoom 自检需要两个 CPU 核心。
 
 ## 1. 下载并加载 Docker 镜像
 
